@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShapeQuest 3D — Geometry Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  --bg: #0d1117;
+  --card: #161b22;
+  --card2: #1c2333;
+  --border: #30363d;
+  --teal: #00d4aa;
+  --blue: #58a6ff;
+  --orange: #ff9f43;
+  --pink: #ff6b9d;
+  --yellow: #ffd166;
+  --purple: #c084fc;
+  --white: #f0f6fc;
+  --muted: #8b949e;
+  --green: #3fb950;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family:'Nunito',sans-serif;
+  background:var(--bg);
+  color:var(--white);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Background stars */
+body::before {
+  content:'';
+  position:fixed; inset:0; z-index:0;
+  background:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 70% 30%, rgba(255,255,255,0.35) 0%, transparent 100%),
+    radial-gradient(1px 1px at 85% 70%, rgba(255,255,255,0.25) 0%, transparent 100%),
+    radial-gradient(1px 1px at 50% 85%, rgba(255,255,255,0.3) 0%, transparent 100%),
+    radial-gradient(600px at 20% 50%, rgba(0,212,170,0.04) 0%, transparent 70%),
+    radial-gradient(600px at 80% 20%, rgba(88,166,255,0.04) 0%, transparent 70%);
+}
+
+/* ======= NAV ======= */
+nav {
+  position:sticky; top:0; z-index:200;
+  background:rgba(13,17,23,0.92);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem;
+  height:60px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.logo { font-family:'Fredoka One',cursive; font-size:1.5rem; color:var(--teal); }
+.logo span { color:var(--orange); }
+.nav-links { display:flex; gap:0.4rem; }
+.nav-btn {
+  background:transparent; border:1px solid var(--border);
+  color:var(--muted); border-radius:8px;
+  padding:6px 16px; cursor:pointer;
+  font-family:'Nunito',sans-serif; font-weight:700; font-size:0.85rem;
+  transition:all 0.2s;
+}
+.nav-btn:hover { border-color:var(--teal); color:var(--teal); }
+.nav-btn.active { background:var(--teal); border-color:var(--teal); color:#000; }
+
+/* ======= SECTIONS ======= */
+.section { display:none; position:relative; z-index:1; }
+.section.active { display:block; animation:fadeUp 0.4s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+/* ======= HERO ======= */
+.hero {
+  text-align:center; padding:4rem 2rem 3rem;
+  background:linear-gradient(180deg, #0d1117 0%, #0a1628 100%);
+  position:relative; overflow:hidden;
+}
+.hero::after {
+  content:'';
+  position:absolute; bottom:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,transparent,var(--teal),var(--blue),transparent);
+}
+.hero h1 {
+  font-family:'Fredoka One',cursive; font-size:3.5rem;
+  background:linear-gradient(135deg,var(--teal),var(--blue),var(--purple));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  margin-bottom:0.5rem;
+}
+.hero p { color:var(--muted); font-size:1.1rem; max-width:500px; margin:0 auto 2rem; }
+.hero-cards {
+  display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; margin-top:2rem;
+}
+.hero-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:1.5rem; width:200px; cursor:pointer;
+  transition:all 0.3s; position:relative; overflow:hidden;
+}
+.hero-card::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg,var(--teal),transparent);
+  opacity:0; transition:opacity 0.3s;
+}
+.hero-card:hover { transform:translateY(-6px); border-color:var(--teal); }
+.hero-card:hover::before { opacity:0.05; }
+.hero-card .hc-icon { font-size:2.5rem; margin-bottom:0.8rem; }
+.hero-card h3 { font-family:'Fredoka One',cursive; font-size:1rem; color:var(--white); }
+.hero-card p { font-size:0.8rem; color:var(--muted); margin-top:0.3rem; }
+
+/* ======= SECTION LAYOUT ======= */
+.sec-inner { max-width:1100px; margin:0 auto; padding:2rem; }
+.sec-header { text-align:center; margin-bottom:2.5rem; }
+.sec-header h2 { font-family:'Fredoka One',cursive; font-size:2.2rem; color:var(--white); }
+.sec-header p { color:var(--muted); font-size:1rem; margin-top:0.4rem; }
+
+/* ======= DERIVATION CARDS ======= */
+.deriv-grid { display:flex; flex-direction:column; gap:2rem; }
+.deriv-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; overflow:hidden;
+}
+.deriv-card-inner {
+  display:flex; gap:0; flex-wrap:wrap;
+}
+.deriv-3d {
+  flex:0 0 380px; height:380px; position:relative;
+  background:linear-gradient(135deg,#0a1628,#0d1117);
+  display:flex; align-items:center; justify-content:center;
+}
+.deriv-3d canvas { display:block; }
+.deriv-info {
+  flex:1; padding:2rem; min-width:280px;
+  display:flex; flex-direction:column; gap:1rem;
+}
+.shape-title {
+  font-family:'Fredoka One',cursive; font-size:1.6rem;
+  display:flex; align-items:center; gap:0.5rem;
+}
+.formula-reveal {
+  background:linear-gradient(135deg,rgba(0,212,170,0.1),rgba(88,166,255,0.05));
+  border:1px solid rgba(0,212,170,0.3);
+  border-radius:14px; padding:1.2rem;
+  text-align:center;
+}
+.formula-big {
+  font-family:'Fredoka One',cursive; font-size:2rem;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.formula-label { font-size:0.8rem; color:var(--muted); margin-top:0.3rem; }
+.steps-container { display:flex; flex-direction:column; gap:0.6rem; }
+.step-item {
+  display:flex; gap:0.8rem; align-items:flex-start;
+  background:var(--card2); border-radius:10px; padding:0.7rem 1rem;
+  border-left:3px solid var(--teal);
+  opacity:0; transform:translateX(-20px);
+  transition:all 0.5s ease;
+}
+.step-item.show { opacity:1; transform:translateX(0); }
+.step-num {
+  background:var(--teal); color:#000;
+  width:22px; height:22px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:0.75rem; flex-shrink:0; margin-top:1px;
+}
+.step-text { font-size:0.88rem; line-height:1.6; color:var(--white); }
+.step-text strong { color:var(--teal); }
+.anim-controls {
+  display:flex; gap:0.6rem; flex-wrap:wrap;
+}
+.ctrl-btn {
+  background:var(--teal); color:#000; border:none;
+  border-radius:8px; padding:8px 20px;
+  font-family:'Nunito',sans-serif; font-weight:800; font-size:0.88rem;
+  cursor:pointer; transition:all 0.2s;
+}
+.ctrl-btn:hover { transform:scale(1.05); filter:brightness(1.1); }
+.ctrl-btn.secondary {
+  background:transparent; border:1px solid var(--border);
+  color:var(--muted);
+}
+.ctrl-btn.secondary:hover { border-color:var(--blue); color:var(--blue); }
+.slider-row { display:flex; align-items:center; gap:0.8rem; }
+.slider-row label { font-size:0.82rem; color:var(--muted); white-space:nowrap; min-width:70px; }
+.slider-row input[type=range] {
+  flex:1; accent-color:var(--teal); cursor:pointer;
+}
+.slider-val {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:6px; padding:2px 8px; font-size:0.82rem;
+  font-weight:800; color:var(--teal); min-width:32px; text-align:center;
+}
+
+/* ======= SHAPE TABS ======= */
+.deriv-tabs {
+  display:flex; gap:0.5rem; padding:1.5rem; flex-wrap:wrap;
+  border-bottom:1px solid var(--border);
+  background:var(--card2);
+}
+.dtab {
+  background:transparent; border:1px solid var(--border);
+  color:var(--muted); border-radius:8px;
+  padding:6px 16px; cursor:pointer;
+  font-family:'Nunito',sans-serif; font-weight:700; font-size:0.85rem;
+  transition:all 0.2s;
+}
+.dtab:hover { border-color:var(--blue); color:var(--blue); }
+.dtab.active { background:var(--blue); border-color:var(--blue); color:#000; }
+.shape-panel { display:none; }
+.shape-panel.active { display:flex; flex-direction:column; }
+
+/* ======= BADGE ======= */
+.badge {
+  display:inline-block; font-size:0.72rem; font-weight:800;
+  padding:3px 10px; border-radius:20px; letter-spacing:0.5px;
+}
+.badge.teal { background:rgba(0,212,170,0.15); color:var(--teal); border:1px solid rgba(0,212,170,0.3); }
+.badge.blue { background:rgba(88,166,255,0.15); color:var(--blue); border:1px solid rgba(88,166,255,0.3); }
+.badge.orange { background:rgba(255,159,67,0.15); color:var(--orange); border:1px solid rgba(255,159,67,0.3); }
+.badge.purple { background:rgba(192,132,252,0.15); color:var(--purple); border:1px solid rgba(192,132,252,0.3); }
+
+/* ======= CT SECTION ======= */
+.ct-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; margin-bottom:2rem; }
+.ct-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:1.5rem;
+  position:relative; overflow:hidden; transition:all 0.3s;
+}
+.ct-card:hover { transform:translateY(-4px); }
+.ct-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+}
+.ct-card:nth-child(1)::before { background:var(--teal); }
+.ct-card:nth-child(2)::before { background:var(--blue); }
+.ct-card:nth-child(3)::before { background:var(--orange); }
+.ct-card:nth-child(4)::before { background:var(--purple); }
+.ct-icon { font-size:2.2rem; margin-bottom:0.8rem; }
+.ct-card h4 { font-family:'Fredoka One',cursive; font-size:1.1rem; margin-bottom:0.5rem; }
+.ct-card p { font-size:0.85rem; color:var(--muted); line-height:1.6; }
+.ct-example {
+  margin-top:0.8rem; background:var(--card2); border-radius:8px;
+  padding:0.6rem; font-size:0.8rem; color:var(--teal); font-style:italic;
+}
+
+/* ======= ALGO STEPS ======= */
+.algo-box {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:1.5rem;
+}
+.algo-box h3 { font-family:'Fredoka One',cursive; margin-bottom:1rem; font-size:1.2rem; }
+.algo-flow { display:flex; flex-direction:column; gap:0; }
+.algo-step {
+  display:flex; gap:1rem; padding:1rem;
+  background:var(--card2); border-radius:10px;
+  margin-bottom:0.3rem; position:relative;
+}
+.algo-step::after {
+  content:'↓'; position:absolute; bottom:-18px; left:50%;
+  transform:translateX(-50%); color:var(--muted); font-size:1.2rem; z-index:1;
+}
+.algo-step:last-child::after { display:none; }
+.algo-num {
+  width:32px; height:32px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:0.9rem; flex-shrink:0;
+  color:#000;
+}
+.algo-step:nth-child(1) .algo-num { background:var(--teal); }
+.algo-step:nth-child(2) .algo-num { background:var(--blue); }
+.algo-step:nth-child(3) .algo-num { background:var(--orange); }
+.algo-step:nth-child(4) .algo-num { background:var(--purple); }
+.algo-step:nth-child(5) .algo-num { background:var(--pink); }
+.algo-content strong { color:var(--white); display:block; margin-bottom:0.2rem; font-size:0.9rem; }
+.algo-content span { color:var(--muted); font-size:0.82rem; }
+
+/* ======= GAMES ======= */
+.game-tabs {
+  display:flex; gap:0.5rem; margin-bottom:1.5rem; flex-wrap:wrap;
+}
+.gtab {
+  background:transparent; border:1px solid var(--border);
+  color:var(--muted); border-radius:8px;
+  padding:6px 16px; cursor:pointer;
+  font-family:'Nunito',sans-serif; font-weight:700; font-size:0.85rem;
+  transition:all 0.2s;
+}
+.gtab.active { background:var(--orange); border-color:var(--orange); color:#000; }
+.game-panel { display:none; }
+.game-panel.active { display:block; animation:fadeUp 0.3s ease; }
+
+/* Builder */
+.builder-layout { display:flex; gap:1.2rem; flex-wrap:wrap; }
+.palette {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:1.2rem; min-width:160px;
+}
+.palette h4 { font-family:'Fredoka One',cursive; margin-bottom:1rem; color:var(--white); font-size:1rem; }
+.pal-item {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:10px; padding:0.6rem 0.8rem; margin-bottom:0.5rem;
+  cursor:grab; font-weight:700; font-size:0.85rem; color:var(--white);
+  display:flex; align-items:center; gap:0.5rem;
+  transition:all 0.2s; user-select:none;
+}
+.pal-item:hover { border-color:var(--teal); color:var(--teal); transform:translateX(3px); }
+.stage {
+  flex:1; min-width:300px;
+  background:var(--card); border:2px dashed var(--border);
+  border-radius:16px; padding:1rem; min-height:360px;
+  display:flex; flex-direction:column; align-items:center;
+  transition:border-color 0.2s;
+  position:relative;
+}
+.stage.drag-over { border-color:var(--teal); }
+#stage-canvas { display:block; }
+.stage-hint { color:var(--muted); font-size:0.85rem; margin-top:0.5rem; }
+.results-panel {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:1.2rem; min-width:220px;
+}
+.results-panel h4 { font-family:'Fredoka One',cursive; margin-bottom:1rem; font-size:1rem; }
+.res-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:0.5rem 0; border-bottom:1px solid var(--border);
+  font-size:0.85rem;
+}
+.res-row:last-child { border:none; }
+.res-val { font-weight:800; color:var(--teal); }
+.res-total {
+  background:rgba(0,212,170,0.1); border:1px solid rgba(0,212,170,0.2);
+  border-radius:8px; padding:0.6rem; margin-top:0.5rem;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.res-total .res-val { font-size:1.1rem; }
+.builder-sliders { display:flex; flex-direction:column; gap:0.5rem; margin-top:1rem; }
+
+/* Quiz */
+.quiz-outer { max-width:660px; margin:0 auto; }
+.score-bar {
+  display:flex; justify-content:space-between; align-items:center;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:0.7rem 1.2rem; margin-bottom:1rem;
+}
+.score-num { font-family:'Fredoka One',cursive; font-size:1.3rem; color:var(--yellow); }
+.progress-wrap { height:6px; background:var(--card2); border-radius:3px; flex:1; margin:0 1rem; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--teal),var(--blue)); border-radius:3px; transition:width 0.5s ease; }
+.quiz-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:2rem; text-align:center;
+}
+.q-scene { margin:0 auto 1.5rem; position:relative; width:240px; height:180px; }
+#quiz-3d-canvas { border-radius:12px; }
+.q-text { font-family:'Fredoka One',cursive; font-size:1.15rem; line-height:1.5; margin-bottom:1.5rem; color:var(--white); }
+.q-opts { display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; }
+.q-opt {
+  background:var(--card2); border:1.5px solid var(--border);
+  border-radius:12px; padding:0.8rem;
+  font-family:'Nunito',sans-serif; font-weight:700; font-size:0.92rem;
+  color:var(--white); cursor:pointer; transition:all 0.2s;
+}
+.q-opt:hover { border-color:var(--blue); color:var(--blue); }
+.q-opt.correct { background:rgba(63,185,80,0.15); border-color:var(--green); color:var(--green); }
+.q-opt.wrong { background:rgba(255,107,107,0.15); border-color:#ff6b6b; color:#ff6b6b; }
+.q-feedback { margin-top:1rem; font-weight:700; font-size:0.95rem; min-height:1.4rem; }
+.q-feedback.good { color:var(--green); }
+.q-feedback.bad { color:var(--orange); }
+.next-q {
+  background:linear-gradient(135deg,var(--orange),var(--pink));
+  color:#fff; border:none; border-radius:10px;
+  padding:10px 28px; font-family:'Nunito',sans-serif;
+  font-weight:800; font-size:0.95rem; cursor:pointer; margin-top:1rem;
+  display:none; transition:transform 0.15s;
+}
+.next-q:hover { transform:scale(1.04); }
+
+/* Polygon */
+.poly-layout { display:flex; gap:1.2rem; flex-wrap:wrap; align-items:flex-start; }
+.poly-ctrl {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:1.2rem; min-width:200px;
+}
+.poly-ctrl h4 { font-family:'Fredoka One',cursive; margin-bottom:1rem; font-size:1rem; }
+.ctrl-grp { margin-bottom:1rem; }
+.ctrl-grp label { display:block; font-size:0.82rem; color:var(--muted); margin-bottom:0.4rem; font-weight:700; }
+.ctrl-grp select, .ctrl-grp input[type=range] {
+  width:100%; padding:5px 8px; background:var(--card2);
+  border:1px solid var(--border); border-radius:8px;
+  color:var(--white); font-family:'Nunito',sans-serif; font-size:0.88rem;
+  cursor:pointer;
+}
+.stat-pill {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:10px; padding:0.6rem 0.8rem; margin-bottom:0.5rem;
+}
+.stat-pill .s-label { font-size:0.75rem; color:var(--muted); }
+.stat-pill .s-val { font-family:'Fredoka One',cursive; font-size:1.3rem; color:var(--teal); }
+.poly-fact {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:1.2rem; flex:1; min-width:200px;
+}
+.fact-title { font-family:'Fredoka One',cursive; margin-bottom:0.8rem; font-size:1rem; }
+.fact-item { font-size:0.85rem; color:var(--muted); margin-bottom:0.6rem; line-height:1.6; }
+.fact-item strong { color:var(--white); }
+.fun-fact-box {
+  background:rgba(192,132,252,0.1); border:1px solid rgba(192,132,252,0.2);
+  border-radius:10px; padding:0.8rem; font-size:0.82rem; color:var(--purple); margin-top:0.8rem;
+}
+
+/* Toast */
+.toast {
+  position:fixed; bottom:2rem; left:50%; transform:translateX(-50%);
+  background:var(--teal); color:#000; border-radius:30px;
+  padding:10px 24px; font-weight:800; font-size:1rem;
+  opacity:0; pointer-events:none;
+  transition:opacity 0.3s, transform 0.3s;
+  z-index:999;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(-10px); }
+
+@media(max-width:700px){
+  .hero h1 { font-size:2.2rem; }
+  .deriv-3d { flex:none; width:100%; height:280px; }
+  .deriv-info { padding:1.2rem; }
+  .builder-layout, .poly-layout { flex-direction:column; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Shape<span>Quest</span></div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="goto('home')">🏠 Home</button>
+    <button class="nav-btn" onclick="goto('ct')">🧠 Think</button>
+    <button class="nav-btn" onclick="goto('deriv')">📐 Derive</button>
+    <button class="nav-btn" onclick="goto('games')">🎮 Play</button>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div id="sec-home" class="section active">
+  <div class="hero">
+    <h1>ShapeQuest 3D</h1>
+    <p>See formulas come alive in 3D. Learn Geometry through animation, not memorisation!</p>
+    <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:2rem">
+      <span class="badge teal">📚 Class 8 Maths</span>
+      <span class="badge blue">🎯 Surface Area & Volume</span>
+      <span class="badge orange">🎮 Interactive 3D</span>
+      <span class="badge purple">🧠 Computational Thinking</span>
+    </div>
+    <div class="hero-cards">
+      <div class="hero-card" onclick="goto('ct')">
+        <div class="hc-icon">🧠</div>
+        <h3>Computational Thinking</h3>
+        <p>Break problems into steps</p>
+      </div>
+      <div class="hero-card" onclick="goto('deriv')">
+        <div class="hc-icon">📐</div>
+        <h3>3D Derivations</h3>
+        <p>Watch formulas build themselves</p>
+      </div>
+      <div class="hero-card" onclick="goto('games')">
+        <div class="hc-icon">🎮</div>
+        <h3>Shape Games</h3>
+        <p>Build, quiz & explore!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPUTATIONAL THINKING -->
+<div id="sec-ct" class="section">
+  <div class="sec-inner">
+    <div class="sec-header">
+      <h2>🧠 Computational Thinking</h2>
+      <p>Four superpowers to solve any geometry problem!</p>
+    </div>
+    <div class="ct-grid">
+      <div class="ct-card">
+        <div class="ct-icon">🔬</div>
+        <h4 style="color:var(--teal)">Decomposition</h4>
+        <p>Break a complex shape into simpler ones you already know.</p>
+        <div class="ct-example">🏺 Toy = Cylinder + Cone → solve each part separately!</div>
+      </div>
+      <div class="ct-card">
+        <div class="ct-icon">🔍</div>
+        <h4 style="color:var(--blue)">Pattern Recognition</h4>
+        <p>All curved surfaces share patterns — 2πr appears everywhere!</p>
+        <div class="ct-example">🪢 Cylinder CSA = 2πrh &nbsp;|&nbsp; Cone CSA = πrl</div>
+      </div>
+      <div class="ct-card">
+        <div class="ct-icon">🗺️</div>
+        <h4 style="color:var(--orange)">Abstraction</h4>
+        <p>Ignore irrelevant details. Focus only on what the formula needs.</p>
+        <div class="ct-example">🧲 Bangle → circular ring → circumference = 2πr</div>
+      </div>
+      <div class="ct-card">
+        <div class="ct-icon">📋</div>
+        <h4 style="color:var(--purple)">Algorithm</h4>
+        <p>Step-by-step instructions — follow them and always get the answer.</p>
+        <div class="ct-example">📌 Identify shapes → find each area → combine → total!</div>
+      </div>
+    </div>
+    <div class="algo-box">
+      <h3>📋 Algorithm: Find Total Surface Area of a Toy (Cylinder + Cone)</h3>
+      <div class="algo-flow">
+        <div class="algo-step">
+          <div class="algo-num">1</div>
+          <div class="algo-content"><strong>Decompose</strong><span>Identify the two shapes — a Cylinder (body) and Cone (top)</span></div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num">2</div>
+          <div class="algo-content"><strong>Abstract</strong><span>Cylinder needs: curved SA = 2πrh, base = πr². Cone needs: lateral SA = πrl</span></div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num">3</div>
+          <div class="algo-content"><strong>Pattern: Find overlaps</strong><span>The top circle of the cylinder = base of cone. That face is hidden — don't count it!</span></div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num">4</div>
+          <div class="algo-content"><strong>Combine</strong><span>Total SA = Cylinder CSA + Cylinder base + Cone lateral SA</span></div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num">5</div>
+          <div class="algo-content"><strong>Result</strong><span style="color:var(--teal);font-weight:800;font-size:1rem">Total SA = 2πrh + πr² + πrl</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DERIVATIONS -->
+<div id="sec-deriv" class="section">
+  <div class="sec-inner">
+    <div class="sec-header">
+      <h2>📐 3D Formula Derivations</h2>
+      <p>Watch formulas emerge from first principles — in 3D!</p>
+    </div>
+    <div class="deriv-card">
+      <div class="deriv-tabs" id="deriv-tabs">
+        <button class="dtab active" onclick="switchShape('cylinder')">🥫 Cylinder</button>
+        <button class="dtab" onclick="switchShape('cone')">🍦 Cone</button>
+        <button class="dtab" onclick="switchShape('sphere')">⚽ Sphere</button>
+        <button class="dtab" onclick="switchShape('cuboid')">📦 Cuboid</button>
+        <button class="dtab" onclick="switchShape('hemisphere')">🌏 Hemisphere</button>
+      </div>
+
+      <!-- CYLINDER -->
+      <div class="shape-panel active" id="panel-cylinder">
+        <div class="deriv-card-inner">
+          <div class="deriv-3d" id="mount-cylinder"></div>
+          <div class="deriv-info">
+            <div>
+              <span class="badge teal">Cylinder</span>
+              <div class="shape-title" style="margin-top:0.6rem;color:var(--teal)">🥫 Cylinder Formulas</div>
+            </div>
+            <div class="formula-reveal">
+              <div class="formula-big" id="cyl-formula">CSA = 2πrh</div>
+              <div class="formula-label">Curved Surface Area</div>
+              <div style="margin-top:0.5rem;font-size:0.85rem;color:var(--muted)">Total SA = 2πrh + 2πr² &nbsp;|&nbsp; Volume = πr²h</div>
+            </div>
+            <div class="steps-container" id="cyl-steps">
+              <div class="step-item"><div class="step-num">1</div><div class="step-text">Imagine a <strong>bangle</strong> — a circular ring. Its circumference = <strong>2πr</strong>. That's one ring of width.</div></div>
+              <div class="step-item"><div class="step-num">2</div><div class="step-text"><strong>Stack bangles</strong> one on top of another until you reach height h. Each adds 2πr of area.</div></div>
+              <div class="step-item"><div class="step-num">3</div><div class="step-text">Total curved area = 2πr per ring × h rings = <strong>CSA = 2πrh</strong></div></div>
+              <div class="step-item"><div class="step-num">4</div><div class="step-text"><strong>Unroll the cylinder</strong> — it becomes a rectangle! Width = 2πr, Height = h → Area = 2πrh ✓</div></div>
+              <div class="step-item"><div class="step-num">5</div><div class="step-text">Add 2 circular caps (top & bottom): each = πr². Total SA = <strong>2πrh + 2πr²</strong></div></div>
+            </div>
+            <div class="anim-controls">
+              <div style="width:100%">
+                <div class="slider-row"><label>Radius r</label><input type="range" min="1" max="4" step="0.5" value="2" oninput="cylR=+this.value;cylLabel.textContent=this.value;rebuildCyl()"><span class="slider-val" id="cyl-r-val">2</span></div>
+                <div class="slider-row"><label>Height h</label><input type="range" min="1" max="6" step="0.5" value="3" oninput="cylH=+this.value;cylHLabel.textContent=this.value;rebuildCyl()"><span class="slider-val" id="cyl-h-val">3</span></div>
+              </div>
+              <button class="ctrl-btn" onclick="animateBangles()">▶ Stack Bangles</button>
+              <button class="ctrl-btn secondary" onclick="animateUnroll()">📜 Unroll</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONE -->
+      <div class="shape-panel" id="panel-cone">
+        <div class="deriv-card-inner">
+          <div class="deriv-3d" id="mount-cone"></div>
+          <div class="deriv-info">
+            <div>
+              <span class="badge orange">Cone</span>
+              <div class="shape-title" style="margin-top:0.6rem;color:var(--orange)">🍦 Cone Formulas</div>
+            </div>
+            <div class="formula-reveal" style="border-color:rgba(255,159,67,0.3);background:linear-gradient(135deg,rgba(255,159,67,0.1),transparent)">
+              <div class="formula-big" style="background:linear-gradient(135deg,var(--orange),var(--pink));-webkit-background-clip:text">V = ⅓πr²h</div>
+              <div class="formula-label">Volume of Cone = ⅓ × Cylinder</div>
+              <div style="margin-top:0.5rem;font-size:0.85rem;color:var(--muted)">Lateral SA = πrl &nbsp;|&nbsp; l = √(r²+h²)</div>
+            </div>
+            <div class="steps-container" id="cone-steps">
+              <div class="step-item" style="border-left-color:var(--orange)"><div class="step-num" style="background:var(--orange)">1</div><div class="step-text">A cone has the same circular base as a cylinder: base area = <strong>πr²</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--orange)"><div class="step-num" style="background:var(--orange)">2</div><div class="step-text">The cone <strong>tapers to a point</strong> — so it holds much less than a cylinder of same size</div></div>
+              <div class="step-item" style="border-left-color:var(--orange)"><div class="step-num" style="background:var(--orange)">3</div><div class="step-text">🧪 Experiment: Pour water from cone into cylinder (same r, h) — fills exactly <strong>⅓!</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--orange)"><div class="step-num" style="background:var(--orange)">4</div><div class="step-text">So: Volume of Cone = <strong>⅓ × πr²h</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--orange)"><div class="step-num" style="background:var(--orange)">5</div><div class="step-text">Slant height l = √(r²+h²). Lateral SA = <strong>πrl</strong> (unroll cone → sector of circle)</div></div>
+            </div>
+            <div class="anim-controls">
+              <button class="ctrl-btn" style="background:var(--orange)" onclick="animateConeWater()">💧 Fill with Water</button>
+              <button class="ctrl-btn secondary" onclick="animateConeRotate()">🔄 Spin</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPHERE -->
+      <div class="shape-panel" id="panel-sphere">
+        <div class="deriv-card-inner">
+          <div class="deriv-3d" id="mount-sphere"></div>
+          <div class="deriv-info">
+            <div>
+              <span class="badge blue">Sphere</span>
+              <div class="shape-title" style="margin-top:0.6rem;color:var(--blue)">⚽ Sphere Formulas</div>
+            </div>
+            <div class="formula-reveal" style="border-color:rgba(88,166,255,0.3);background:linear-gradient(135deg,rgba(88,166,255,0.08),transparent)">
+              <div class="formula-big" style="background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text">SA = 4πr²</div>
+              <div class="formula-label">Surface Area = 4 circles of radius r</div>
+              <div style="margin-top:0.5rem;font-size:0.85rem;color:var(--muted)">Volume = (4/3)πr³</div>
+            </div>
+            <div class="steps-container" id="sphere-steps">
+              <div class="step-item" style="border-left-color:var(--blue)"><div class="step-num" style="background:var(--blue)">1</div><div class="step-text">A sphere has radius r. How do we find its surface without cutting it open?</div></div>
+              <div class="step-item" style="border-left-color:var(--blue)"><div class="step-num" style="background:var(--blue)">2</div><div class="step-text">🍊 Peel an orange! Its peel, flattened, covers exactly <strong>4 circles</strong> of the same radius</div></div>
+              <div class="step-item" style="border-left-color:var(--blue)"><div class="step-num" style="background:var(--blue)">3</div><div class="step-text">Each circle = πr². Four of them = <strong>4πr²</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--blue)"><div class="step-num" style="background:var(--blue)">4</div><div class="step-text">Volume: integrate circular discs from -r to r. Result = <strong>(4/3)πr³</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--blue)"><div class="step-num" style="background:var(--blue)">5</div><div class="step-text">Hemisphere: CSA = 2πr² (half sphere) + πr² (flat base) = <strong>3πr²</strong></div></div>
+            </div>
+            <div class="anim-controls">
+              <button class="ctrl-btn" style="background:var(--blue)" onclick="animateSphereUnwrap()">🍊 Unwrap into 4 Circles</button>
+              <button class="ctrl-btn secondary" onclick="animateSphereWire()">🔲 Wireframe</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CUBOID -->
+      <div class="shape-panel" id="panel-cuboid">
+        <div class="deriv-card-inner">
+          <div class="deriv-3d" id="mount-cuboid"></div>
+          <div class="deriv-info">
+            <div>
+              <span class="badge purple">Cuboid</span>
+              <div class="shape-title" style="margin-top:0.6rem;color:var(--purple)">📦 Cuboid Formulas</div>
+            </div>
+            <div class="formula-reveal" style="border-color:rgba(192,132,252,0.3);background:linear-gradient(135deg,rgba(192,132,252,0.08),transparent)">
+              <div class="formula-big" style="background:linear-gradient(135deg,var(--purple),var(--blue));-webkit-background-clip:text">SA = 2(lb+bh+lh)</div>
+              <div class="formula-label">Surface Area of Cuboid</div>
+              <div style="margin-top:0.5rem;font-size:0.85rem;color:var(--muted)">Volume = l × b × h</div>
+            </div>
+            <div class="steps-container" id="cuboid-steps">
+              <div class="step-item" style="border-left-color:var(--purple)"><div class="step-num" style="background:var(--purple)">1</div><div class="step-text">A cuboid has <strong>6 rectangular faces</strong> — front, back, left, right, top, bottom</div></div>
+              <div class="step-item" style="border-left-color:var(--purple)"><div class="step-num" style="background:var(--purple)">2</div><div class="step-text">Front & Back: each = l×h. Two of them = <strong>2lh</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--purple)"><div class="step-num" style="background:var(--purple)">3</div><div class="step-text">Left & Right: each = b×h. Two of them = <strong>2bh</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--purple)"><div class="step-num" style="background:var(--purple)">4</div><div class="step-text">Top & Bottom: each = l×b. Two of them = <strong>2lb</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--purple)"><div class="step-num" style="background:var(--purple)">5</div><div class="step-text">Add all: SA = <strong>2(lb + bh + lh)</strong>. Volume = l × b × h (layers of l×b)</div></div>
+            </div>
+            <div class="anim-controls">
+              <button class="ctrl-btn" style="background:var(--purple)" onclick="animateCuboidExplode()">💥 Explode Faces</button>
+              <button class="ctrl-btn secondary" onclick="animateCuboidReset()">🔁 Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HEMISPHERE -->
+      <div class="shape-panel" id="panel-hemisphere">
+        <div class="deriv-card-inner">
+          <div class="deriv-3d" id="mount-hemisphere"></div>
+          <div class="deriv-info">
+            <div>
+              <span class="badge" style="background:rgba(255,107,157,0.15);color:var(--pink);border:1px solid rgba(255,107,157,0.3)">Hemisphere</span>
+              <div class="shape-title" style="margin-top:0.6rem;color:var(--pink)">🌏 Hemisphere Formulas</div>
+            </div>
+            <div class="formula-reveal" style="border-color:rgba(255,107,157,0.3);background:linear-gradient(135deg,rgba(255,107,157,0.08),transparent)">
+              <div class="formula-big" style="background:linear-gradient(135deg,var(--pink),var(--purple));-webkit-background-clip:text">TSA = 3πr²</div>
+              <div class="formula-label">Total Surface Area of Hemisphere</div>
+              <div style="margin-top:0.5rem;font-size:0.85rem;color:var(--muted)">CSA = 2πr² &nbsp;|&nbsp; Volume = (2/3)πr³</div>
+            </div>
+            <div class="steps-container" id="hemi-steps">
+              <div class="step-item" style="border-left-color:var(--pink)"><div class="step-num" style="background:var(--pink)">1</div><div class="step-text">A hemisphere = exactly <strong>half a sphere</strong> cut along a flat circle</div></div>
+              <div class="step-item" style="border-left-color:var(--pink)"><div class="step-num" style="background:var(--pink)">2</div><div class="step-text">Curved part = half of sphere SA = half of 4πr² = <strong>2πr²</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--pink)"><div class="step-num" style="background:var(--pink)">3</div><div class="step-text">The flat circular base = <strong>πr²</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--pink)"><div class="step-num" style="background:var(--pink)">4</div><div class="step-text">Total SA = 2πr² + πr² = <strong>3πr²</strong></div></div>
+              <div class="step-item" style="border-left-color:var(--pink)"><div class="step-num" style="background:var(--pink)">5</div><div class="step-text">Volume = half of sphere volume = (1/2)(4/3)πr³ = <strong>(2/3)πr³</strong></div></div>
+            </div>
+            <div class="anim-controls">
+              <button class="ctrl-btn" style="background:var(--pink)" onclick="animateHemiSlice()">✂️ Slice Sphere</button>
+              <button class="ctrl-btn secondary" onclick="animateHemiSpin()">🔄 Spin</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GAMES -->
+<div id="sec-games" class="section">
+  <div class="sec-inner">
+    <div class="sec-header">
+      <h2>🎮 Shape Games</h2>
+      <p>Build shapes, challenge yourself, explore polygons!</p>
+    </div>
+    <div class="game-tabs">
+      <button class="gtab active" onclick="showGame('builder')">🏗️ Shape Builder</button>
+      <button class="gtab" onclick="showGame('quiz')">🧩 Quiz</button>
+      <button class="gtab" onclick="showGame('polygon')">🔷 Polygon Explorer</button>
+    </div>
+
+    <!-- BUILDER -->
+    <div class="game-panel active" id="gp-builder">
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;text-align:center">🎨 Click a shape to place it anywhere on the canvas. Drag, rotate, resize, and erase freely!</p>
+      <div class="builder-layout">
+        <!-- Palette -->
+        <div class="palette" style="min-width:170px">
+          <h4>🧩 Shapes</h4>
+          <div class="pal-item" data-shape="cylinder" onclick="selectPalShape('cylinder',this)">🥫 Cylinder</div>
+          <div class="pal-item" data-shape="cone" onclick="selectPalShape('cone',this)">🍦 Cone</div>
+          <div class="pal-item" data-shape="hemisphere" onclick="selectPalShape('hemisphere',this)">🌏 Hemisphere</div>
+          <div class="pal-item" data-shape="sphere" onclick="selectPalShape('sphere',this)">⚽ Sphere</div>
+          <div class="pal-item" data-shape="cuboid" onclick="selectPalShape('cuboid',this)">📦 Cuboid</div>
+          <div style="margin-top:1rem;display:flex;flex-direction:column;gap:0.4rem">
+            <button class="ctrl-btn" id="eraser-btn" onclick="toggleEraser()" style="background:var(--card2);border:1px solid var(--border);color:var(--muted);font-size:0.85rem">🧹 Eraser</button>
+            <button class="ctrl-btn secondary" style="width:100%" onclick="clearBuilderShapes()">🗑️ Clear All</button>
+          </div>
+          <div style="margin-top:1rem;padding-top:0.8rem;border-top:1px solid var(--border)">
+            <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.5rem;font-weight:700">SELECTED SHAPE</div>
+            <div id="selected-info" style="font-size:0.8rem;color:var(--muted);font-style:italic">None</div>
+          </div>
+          <div class="builder-sliders" id="prop-sliders" style="display:none">
+            <div class="slider-row"><label>r (cm)</label><input type="range" min="1" max="7" value="3" id="sl-r" oninput="updateSelShape()"><span class="slider-val" id="b-r-lbl">3</span></div>
+            <div class="slider-row"><label>h (cm)</label><input type="range" min="1" max="10" value="5" id="sl-h" oninput="updateSelShape()"><span class="slider-val" id="b-h-lbl">5</span></div>
+            <div class="slider-row"><label>Rotate</label><input type="range" min="0" max="360" value="0" id="sl-rot" oninput="updateSelShape()"><span class="slider-val" id="b-rot-lbl">0°</span></div>
+            <div class="slider-row"><label>Scale</label><input type="range" min="40" max="160" value="100" id="sl-scale" oninput="updateSelShape()"><span class="slider-val" id="b-scale-lbl">1×</span></div>
+          </div>
+          <div style="margin-top:0.8rem;font-size:0.72rem;color:var(--muted);line-height:1.6;padding:0.5rem;background:var(--card2);border-radius:8px">
+            💡 <strong style="color:var(--teal)">Tips:</strong><br>
+            Click palette → click canvas to place<br>
+            Click shape to select &amp; edit<br>
+            Drag selected shape to move<br>
+            Delete key removes selection
+          </div>
+        </div>
+
+        <!-- Canvas stage -->
+        <div style="flex:1;min-width:280px;display:flex;flex-direction:column;gap:0.5rem">
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+            <span id="tool-indicator" style="font-size:0.78rem;background:rgba(0,212,170,0.15);border:1px solid rgba(0,212,170,0.3);color:var(--teal);padding:3px 10px;border-radius:20px;font-weight:700">✏️ Tool: Select</span>
+            <span id="shapes-count" style="font-size:0.78rem;background:var(--card2);border:1px solid var(--border);color:var(--muted);padding:3px 10px;border-radius:20px">0 shapes</span>
+          </div>
+          <div style="position:relative;background:var(--card);border:2px solid var(--border);border-radius:16px;overflow:hidden;cursor:crosshair" id="canvas-wrap">
+            <canvas id="stage-canvas" width="520" height="420" style="display:block;width:100%;height:auto"></canvas>
+            <div id="stage-hint" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.9rem;pointer-events:none;font-style:italic">← Pick a shape from the palette and click here to place it</div>
+          </div>
+          <div id="shape-list" style="color:var(--muted);font-size:0.82rem;text-align:center;min-height:1.2rem"></div>
+        </div>
+
+        <!-- Results panel -->
+        <div class="results-panel" style="min-width:210px">
+          <h4>📊 Calculations</h4>
+          <div id="builder-results"><p style="color:var(--muted);font-size:0.85rem">Add shapes to see live formulas!</p></div>
+          <div style="margin-top:1rem;background:rgba(0,212,170,0.05);border:1px solid rgba(0,212,170,0.15);border-radius:10px;padding:0.8rem;font-size:0.8rem;color:var(--muted)">
+            💡 <strong style="color:var(--teal)">Note:</strong> Values use each shape's individual r and h settings.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="game-panel" id="gp-quiz">
+      <div class="quiz-outer">
+        <div class="score-bar">
+          <span style="font-size:0.85rem;color:var(--muted)">Score</span>
+          <div class="progress-wrap"><div class="progress-fill" id="q-pbar" style="width:0%"></div></div>
+          <span class="score-num">⭐ <span id="q-score">0</span>/<span id="q-total">8</span></span>
+        </div>
+        <div class="quiz-card">
+          <div class="q-scene"><canvas id="quiz-3d-canvas" width="240" height="180"></canvas></div>
+          <div class="q-text" id="q-text">Loading...</div>
+          <div class="q-opts" id="q-opts"></div>
+          <div class="q-feedback" id="q-fb"></div>
+          <button class="next-q" id="q-next" onclick="nextQ()">Next ➡️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- POLYGON -->
+    <div class="game-panel" id="gp-polygon">
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.2rem;text-align:center">Explore convex & concave polygons. Change sides and discover the patterns!</p>
+      <div class="poly-layout">
+        <div class="poly-ctrl">
+          <h4>⚙️ Controls</h4>
+          <div class="ctrl-grp">
+            <label>Sides: <strong id="p-sides-lbl" style="color:var(--teal)">5</strong></label>
+            <input type="range" min="3" max="12" value="5" id="poly-sides" oninput="pSides=+this.value;document.getElementById('p-sides-lbl').textContent=this.value;drawPoly()">
+          </div>
+          <div class="ctrl-grp">
+            <label>Type</label>
+            <select id="p-type" onchange="drawPoly()">
+              <option value="convex">Convex</option>
+              <option value="concave">Concave (Star)</option>
+            </select>
+          </div>
+          <div class="ctrl-grp">
+            <label>Size: <strong id="p-size-lbl" style="color:var(--purple)">110</strong>px</label>
+            <input type="range" min="50" max="130" value="110" id="poly-size" oninput="document.getElementById('p-size-lbl').textContent=this.value;drawPoly()" style="accent-color:var(--purple)">
+          </div>
+          <div class="stat-pill"><div class="s-label">Diagonals n(n-3)/2</div><div class="s-val" id="p-diag">5</div></div>
+          <div class="stat-pill"><div class="s-label">Interior angle sum (n-2)×180°</div><div class="s-val" id="p-angles">540°</div></div>
+          <div class="stat-pill"><div class="s-label">Each interior angle</div><div class="s-val" id="p-each">108°</div></div>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1rem;flex:1;min-width:260px;text-align:center">
+          <canvas id="poly-canvas" width="320" height="320"></canvas>
+        </div>
+        <div class="poly-fact">
+          <div class="fact-title">📖 Did You Know?</div>
+          <div class="fact-item" id="p-fact1">—</div>
+          <div class="fact-item" id="p-fact2">—</div>
+          <div class="fun-fact-box" id="p-fun">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========= NAVIGATION =========
+const secs = ['home','ct','deriv','games'];
+function goto(s) {
+  document.querySelectorAll('.section').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));
+  document.getElementById('sec-'+s).classList.add('active');
+  document.querySelectorAll('.nav-btn')[secs.indexOf(s)].classList.add('active');
+  if(s==='deriv') { initDerivScene(); revealSteps('cyl-steps'); }
+  if(s==='games') { initGames(); }
+}
+function showGame(g) {
+  document.querySelectorAll('.game-panel').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.gtab').forEach(e=>e.classList.remove('active'));
+  document.getElementById('gp-'+g).classList.add('active');
+  event.target.classList.add('active');
+  if(g==='polygon') { setTimeout(drawPoly, 50); }
+  if(g==='builder') { setTimeout(()=>{ initBuilderCanvas(); drawBuilderCanvas(); }, 50); }
+}
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ========= STEP REVEALS =========
+function revealSteps(id) {
+  const items=document.querySelectorAll('#'+id+' .step-item');
+  items.forEach(el=>el.classList.remove('show'));
+  items.forEach((el,i)=>setTimeout(()=>el.classList.add('show'),(i+1)*260));
+}
+
+// ========= THREE.JS SCENES =========
+let scenes={}, renderers={}, cameras={}, animFrames={};
+
+function makeScene(mountId, width, height) {
+  const mount=document.getElementById(mountId);
+  if(!mount) return null;
+  if(renderers[mountId]) { renderers[mountId].dispose(); delete renderers[mountId]; }
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setSize(width||380,height||380);
+  renderer.setPixelRatio(window.devicePixelRatio||1);
+  renderer.shadowMap.enabled=true;
+  mount.innerHTML=''; mount.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(45,1,0.1,100);
+  cam.position.set(5,4,7);
+  cam.lookAt(0,0,0);
+  scene.add(new THREE.AmbientLight(0xffffff,0.5));
+  const dir=new THREE.DirectionalLight(0xffffff,1);
+  dir.position.set(5,8,5); scene.add(dir);
+  const dir2=new THREE.DirectionalLight(0x88ffee,0.4);
+  dir2.position.set(-5,-3,3); scene.add(dir2);
+  scenes[mountId]=scene; renderers[mountId]=renderer; cameras[mountId]=cam;
+  return {scene,renderer,cam};
+}
+
+function animate(mountId, fn) {
+  if(animFrames[mountId]) cancelAnimationFrame(animFrames[mountId]);
+  function loop() { animFrames[mountId]=requestAnimationFrame(loop); fn(); renderers[mountId].render(scenes[mountId],cameras[mountId]); }
+  loop();
+}
+
+// ---- CYLINDER SCENE ----
+let cylR=2, cylH=3, cylLabel, cylHLabel;
+let cylMesh=null, cylRings=[], cylUnrolled=false;
+let cylParticles=[];
+
+function initCylinder() {
+  const s=makeScene('mount-cylinder',380,380);
+  if(!s) return;
+  cylLabel=document.getElementById('cyl-r-val');
+  cylHLabel=document.getElementById('cyl-h-val');
+  buildCylinder(s.scene);
+  let t=0;
+  animate('mount-cylinder', ()=>{
+    t+=0.01;
+    scenes['mount-cylinder'].rotation.y+=0.007;
+    // Breathing glow effect on cylinder
+    if(cylMesh) {
+      cylMesh.material.emissiveIntensity = 0.15+Math.sin(t*2)*0.1;
+    }
+  });
+}
+
+function buildCylinder(scene) {
+  while(scene.children.length>3) scene.remove(scene.children[3]);
+  cylRings=[];
+  // Main cylinder body with emissive glow
+  const mat=new THREE.MeshPhongMaterial({color:0x00d4aa,transparent:true,opacity:0.85,shininess:120,emissive:0x00d4aa,emissiveIntensity:0.15});
+  const geo=new THREE.CylinderGeometry(cylR,cylR,cylH,48,1,true);
+  const mesh=new THREE.Mesh(geo,mat);
+  scene.add(mesh); cylMesh=mesh;
+
+  const topMat=new THREE.MeshPhongMaterial({color:0x00ffcc,transparent:true,opacity:0.6,emissive:0x00d4aa,emissiveIntensity:0.2});
+  const topGeo=new THREE.CircleGeometry(cylR,48);
+  const top=new THREE.Mesh(topGeo,topMat); top.rotation.x=-Math.PI/2; top.position.y=cylH/2; scene.add(top);
+  const bot=top.clone(); bot.rotation.x=Math.PI/2; bot.position.y=-cylH/2; scene.add(bot);
+
+  // Glowing grid lines
+  const lineMat=new THREE.LineBasicMaterial({color:0x00ffee,transparent:true,opacity:0.5});
+  for(let i=0;i<=12;i++){
+    const a=i*Math.PI*2/12;
+    const pts=[new THREE.Vector3(Math.cos(a)*cylR,-cylH/2,Math.sin(a)*cylR),new THREE.Vector3(Math.cos(a)*cylR,cylH/2,Math.sin(a)*cylR)];
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineMat));
+  }
+  // Horizontal ring lines
+  const hMat=new THREE.LineBasicMaterial({color:0x00d4aa,transparent:true,opacity:0.3});
+  for(let i=0;i<=4;i++){
+    const y=-cylH/2+i*cylH/4;
+    const pts2=[];
+    for(let j=0;j<=48;j++) pts2.push(new THREE.Vector3(Math.cos(j*2*Math.PI/48)*cylR,y,Math.sin(j*2*Math.PI/48)*cylR));
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts2),hMat));
+  }
+}
+
+function rebuildCyl() {
+  if(scenes['mount-cylinder']) buildCylinder(scenes['mount-cylinder']);
+}
+
+function animateBangles() {
+  const scene=scenes['mount-cylinder'];
+  if(!scene) return;
+  while(scene.children.length>3) scene.remove(scene.children[3]);
+  cylRings=[];
+  const totalRings=Math.round(cylH*5);
+  const rHeight=cylH/totalRings;
+  const colors=[0x00d4aa,0x58a6ff,0xffd166,0xff6b6b,0xc084fc,0xff9f43,0x00ffcc,0xff6b9d];
+  let shown=0;
+  function addRing() {
+    if(shown>=totalRings) { showToast('CSA = 2πr × h = 2πrh ✓'); return; }
+    const geo=new THREE.CylinderGeometry(cylR,cylR,rHeight,48,1,true);
+    const col=colors[shown%colors.length];
+    const mat=new THREE.MeshPhongMaterial({color:col,transparent:true,opacity:0,shininess:80,emissive:col,emissiveIntensity:0.3});
+    const ring=new THREE.Mesh(geo,mat);
+    ring.position.y=-cylH/2+rHeight/2+shown*rHeight;
+    // Animate ring dropping in from above
+    ring.position.y+=2;
+    scene.add(ring); cylRings.push(ring);
+    let drop=0;
+    const targetY=-cylH/2+rHeight/2+shown*rHeight;
+    const iv2=setInterval(()=>{
+      drop+=0.15; mat.opacity=Math.min(drop*0.7,0.7);
+      ring.position.y+=(targetY-ring.position.y)*0.2;
+      if(drop>=1) clearInterval(iv2);
+    },16);
+    shown++;
+    setTimeout(addRing, 80);
+  }
+  addRing();
+}
+
+function animateUnroll() {
+  showToast('🔄 Unrolling: cylinder = rectangle with width 2πr, height h!');
+  const scene=scenes['mount-cylinder'];
+  if(!scene||!cylMesh) return;
+  // Flash effect
+  cylMesh.material.emissiveIntensity=0.8;
+  setTimeout(()=>{ if(cylMesh) cylMesh.material.emissiveIntensity=0.15; },400);
+  let t=0;
+  const interval=setInterval(()=>{
+    t+=0.03;
+    if(cylMesh) {
+      cylMesh.scale.x=1+Math.sin(t*Math.PI)*2;
+      cylMesh.material.opacity=0.85-t*0.3;
+    }
+    if(t>=1) {
+      clearInterval(interval);
+      setTimeout(()=>{ if(cylMesh){ cylMesh.scale.x=1; cylMesh.material.opacity=0.85; } },1500);
+    }
+  },20);
+}
+
+// ---- CONE SCENE ----
+let coneMesh=null, coneWater=null, coneWaterLevel=0;
+function initCone() {
+  const s=makeScene('mount-cone',380,380);
+  if(!s) return;
+  const geo=new THREE.ConeGeometry(2,4,48,1,true);
+  const mat=new THREE.MeshPhongMaterial({color:0xff9f43,transparent:true,opacity:0.88,side:THREE.DoubleSide,shininess:120,emissive:0xff6600,emissiveIntensity:0.1});
+  coneMesh=new THREE.Mesh(geo,mat); s.scene.add(coneMesh);
+  const baseGeo=new THREE.CircleGeometry(2,48);
+  const baseMat=new THREE.MeshPhongMaterial({color:0xffcc55,transparent:true,opacity:0.6,emissive:0xff9f43,emissiveIntensity:0.2});
+  const base=new THREE.Mesh(baseGeo,baseMat); base.rotation.x=Math.PI/2; base.position.y=-2; s.scene.add(base);
+  // Slant lines from apex
+  const lineMat=new THREE.LineBasicMaterial({color:0xffdd77,transparent:true,opacity:0.6});
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI*2/16;
+    const pts=[new THREE.Vector3(0,2,0),new THREE.Vector3(Math.cos(a)*2,-2,Math.sin(a)*2)];
+    s.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineMat));
+  }
+  // Horizontal rings at intervals
+  const hMat=new THREE.LineBasicMaterial({color:0xff9f43,transparent:true,opacity:0.35});
+  for(let i=1;i<5;i++){
+    const frac=i/5; const ry=2-frac*4; const rr=frac*2;
+    const rpts=[];
+    for(let j=0;j<=48;j++) rpts.push(new THREE.Vector3(Math.cos(j*2*Math.PI/48)*rr,ry,Math.sin(j*2*Math.PI/48)*rr));
+    s.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rpts),hMat));
+  }
+  let t=0;
+  animate('mount-cone',()=>{
+    t+=0.01;
+    s.scene.rotation.y+=0.007;
+    if(coneMesh) coneMesh.material.emissiveIntensity=0.1+Math.sin(t*1.8)*0.08;
+  });
+}
+
+function animateConeWater() {
+  const scene=scenes['mount-cone'];
+  if(!scene) return;
+  if(coneWater) scene.remove(coneWater);
+  coneWaterLevel=0;
+  showToast('💧 Watch: cone holds exactly ⅓ of cylinder volume!');
+  let growing=true;
+  const interval=setInterval(()=>{
+    if(coneWater) scene.remove(coneWater);
+    if(coneWaterLevel<1&&growing) {
+      coneWaterLevel+=0.015;
+      const wh=coneWaterLevel*4;
+      const wr=coneWaterLevel*2;
+      const wGeo=new THREE.ConeGeometry(wr,wh,32);
+      const wMat=new THREE.MeshPhongMaterial({color:0x58a6ff,transparent:true,opacity:0.65,emissive:0x0044ff,emissiveIntensity:0.15});
+      coneWater=new THREE.Mesh(wGeo,wMat);
+      coneWater.position.y=-2+wh/2; scene.add(coneWater);
+    } else {
+      clearInterval(interval);
+      showToast('⅓ full! Cone = ⅓ × cylinder volume ✓');
+    }
+  },25);
+}
+
+function animateConeRotate() {
+  const scene=scenes['mount-cone'];
+  if(scene) {
+    let a=0; const iv=setInterval(()=>{
+      scene.rotation.y+=0.06;
+      scene.rotation.x=Math.sin(a*0.05)*0.3;
+      a++; if(a>80) { clearInterval(iv); scene.rotation.x=0; }
+    },16);
+  }
+}
+
+// ---- SPHERE SCENE ----
+let sphereMesh=null, sphereCircles=[], sphereUnwrapped=false;
+function initSphere() {
+  const s=makeScene('mount-sphere',380,380);
+  if(!s) return;
+  const geo=new THREE.SphereGeometry(2.5,64,64);
+  const mat=new THREE.MeshPhongMaterial({color:0x58a6ff,transparent:true,opacity:0.88,shininess:180,specular:0xaaddff,emissive:0x0033aa,emissiveIntensity:0.15});
+  sphereMesh=new THREE.Mesh(geo,mat); s.scene.add(sphereMesh);
+
+  // Latitude lines (glowing)
+  const latMat=new THREE.LineBasicMaterial({color:0x88aaff,transparent:true,opacity:0.45});
+  for(let i=1;i<7;i++){
+    const a=i*Math.PI/7-Math.PI/2;
+    const r=Math.cos(a)*2.5; const y=Math.sin(a)*2.5;
+    const pts=[];
+    for(let j=0;j<=64;j++) pts.push(new THREE.Vector3(r*Math.cos(j*2*Math.PI/64),y,r*Math.sin(j*2*Math.PI/64)));
+    s.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),latMat));
+  }
+  // Longitude lines
+  const lonMat=new THREE.LineBasicMaterial({color:0x58a6ff,transparent:true,opacity:0.3});
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/8;
+    const pts=[];
+    for(let j=0;j<=64;j++){
+      const phi=j*Math.PI/64-Math.PI/2;
+      pts.push(new THREE.Vector3(Math.cos(phi)*Math.cos(a)*2.5,Math.sin(phi)*2.5,Math.cos(phi)*Math.sin(a)*2.5));
+    }
+    s.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lonMat));
+  }
+
+  let t=0;
+  animate('mount-sphere',()=>{
+    t+=0.008;
+    s.scene.rotation.y+=0.007;
+    s.scene.rotation.x=Math.sin(t*0.5)*0.12;
+    if(sphereMesh){
+      sphereMesh.material.emissiveIntensity=0.12+Math.sin(t*2.5)*0.1;
+      // Colour shift: blue <-> purple
+      const hue=0.6+Math.sin(t*0.4)*0.05;
+      sphereMesh.material.color.setHSL(hue,0.9,0.6);
+    }
+  });
+}
+
+function animateSphereUnwrap() {
+  const scene=scenes['mount-sphere'];
+  if(!scene) return;
+  sphereCircles.forEach(c=>scene.remove(c));
+  sphereCircles=[];
+  const cols=[0xff6b6b,0xffd166,0x06d6a0,0x58a6ff];
+  const positions=[[-3,-3],[-3,3],[3,-3],[3,3]];
+  showToast('🍊 Sphere surface = exactly 4 circles of same radius!');
+  if(sphereMesh) { sphereMesh.material.opacity=0.15; }
+  cols.forEach((col,i)=>{
+    setTimeout(()=>{
+      const geo=new THREE.CircleGeometry(2.5,48);
+      const mat=new THREE.MeshPhongMaterial({color:col,transparent:true,opacity:0,side:THREE.DoubleSide,emissive:col,emissiveIntensity:0.3});
+      const circle=new THREE.Mesh(geo,mat);
+      circle.rotation.x=-Math.PI/2;
+      circle.position.set(0,i*0.01,0);
+      scene.add(circle); sphereCircles.push(circle);
+      let op=0;
+      const tx=positions[i][0], tz=positions[i][1];
+      const iv=setInterval(()=>{
+        op+=0.035; mat.opacity=Math.min(op,0.8);
+        circle.position.x+=(tx-circle.position.x)*0.1;
+        circle.position.z+=(tz-circle.position.z)*0.1;
+        if(op>=0.8) clearInterval(iv);
+      },16);
+    },i*600);
+  });
+  setTimeout(()=>{
+    if(sphereMesh) sphereMesh.material.opacity=0.88;
+    sphereCircles.forEach(c=>{ let op=0.8; const iv=setInterval(()=>{ op-=0.05; c.material.opacity=op; if(op<=0){clearInterval(iv);scene.remove(c);}},20); });
+  },3800);
+}
+
+function animateSphereWire() {
+  if(sphereMesh) { sphereMesh.material.wireframe=!sphereMesh.material.wireframe; showToast(sphereMesh.material.wireframe?'Wireframe ON 🔲':'Solid ON ⚽'); }
+}
+
+// ---- CUBOID SCENE ----
+let cuboidFaces=[], cuboidExploded=false;
+function initCuboid() {
+  const s=makeScene('mount-cuboid',380,380);
+  if(!s) return;
+  buildCuboid(s.scene);
+  animate('mount-cuboid',()=>{ s.scene.rotation.y+=0.006; });
+}
+
+function buildCuboid(scene) {
+  while(scene.children.length>3) scene.remove(scene.children[3]);
+  cuboidFaces=[];
+  const L=3,B=2,H=2.5;
+  const geo=new THREE.BoxGeometry(L,H,B);
+  const mat=new THREE.MeshPhongMaterial({color:0xc084fc,transparent:true,opacity:0.8,shininess:60});
+  const mesh=new THREE.Mesh(geo,mat); scene.add(mesh); cuboidFaces.push(mesh);
+  const edgeGeo=new THREE.EdgesGeometry(geo);
+  const edgeMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.5});
+  scene.add(new THREE.LineSegments(edgeGeo,edgeMat));
+  const faceColors=[0xff6b9d,0xc084fc,0x58a6ff,0x00d4aa,0xffd166,0xff9f43];
+  const offsets=[[0,H/2,0],[0,-H/2,0],[L/2,0,0],[-L/2,0,0],[0,0,B/2],[0,0,-B/2]];
+  const rots=[[Math.PI/2,0,0],[Math.PI/2,0,0],[0,Math.PI/2,0],[0,Math.PI/2,0],[0,0,0],[0,0,0]];
+  const sizes=[[L,B],[L,B],[H,B],[H,B],[L,H],[L,H]];
+  offsets.forEach((_,i)=>{
+    const fg=new THREE.PlaneGeometry(sizes[i][0],sizes[i][1]);
+    const fm=new THREE.MeshPhongMaterial({color:faceColors[i],transparent:true,opacity:0.0,side:THREE.DoubleSide});
+    const fmesh=new THREE.Mesh(fg,fm);
+    fmesh.position.set(...offsets[i]);
+    fmesh.rotation.set(...rots[i]);
+    scene.add(fmesh); cuboidFaces.push(fmesh);
+  });
+}
+
+let cuboidExplodeAnim;
+function animateCuboidExplode() {
+  const scene=scenes['mount-cuboid'];
+  if(!scene) return;
+  cuboidExploded=!cuboidExploded;
+  showToast(cuboidExploded?'💥 6 faces: 2lb + 2bh + 2lh':'🔁 Reassembling...');
+  const dirs=[[0,3,0],[0,-3,0],[4,0,0],[-4,0,0],[0,0,3],[0,0,-3]];
+  cuboidFaces.forEach((f,i)=>{
+    if(i===0) { f.material.opacity=cuboidExploded?0.1:0.8; return; }
+    const j=i-1;
+    if(j<dirs.length) {
+      let t=0; const iv=setInterval(()=>{
+        t+=0.05;
+        const target=cuboidExploded?dirs[j]:[0,0,0];
+        const start=cuboidExploded?[0,0,0]:dirs[j];
+        f.position.set(
+          (start[0]||0)+(target[0]-start[0])*t,
+          (start[1]||0)+(target[1]-start[1])*t,
+          (start[2]||0)+(target[2]-start[2])*t
+        );
+        f.material.opacity=cuboidExploded?0.7:0.0;
+        if(t>=1) clearInterval(iv);
+      },20);
+    }
+  });
+}
+function animateCuboidReset() { cuboidExploded=true; animateCuboidExplode(); }
+
+// ---- HEMISPHERE SCENE ----
+let hemiMesh=null, hemiSliceAnim;
+function initHemisphere() {
+  const s=makeScene('mount-hemisphere',380,380);
+  if(!s) return;
+  const geo=new THREE.SphereGeometry(2.5,32,32,0,Math.PI*2,0,Math.PI/2);
+  const mat=new THREE.MeshPhongMaterial({color:0xff6b9d,transparent:true,opacity:0.85,side:THREE.DoubleSide,shininess:100,emissive:0xff0055,emissiveIntensity:0.12});
+  hemiMesh=new THREE.Mesh(geo,mat); hemiMesh.position.y=0; s.scene.add(hemiMesh);
+  const diskGeo=new THREE.CircleGeometry(2.5,32);
+  const diskMat=new THREE.MeshPhongMaterial({color:0xff9f43,transparent:true,opacity:0.6,side:THREE.DoubleSide});
+  const disk=new THREE.Mesh(diskGeo,diskMat); disk.rotation.x=Math.PI/2; s.scene.add(disk);
+  const lineMat=new THREE.LineBasicMaterial({color:0xffaacc,transparent:true,opacity:0.4});
+  for(let i=0;i<8;i++){const a=i*Math.PI*2/8;const pts=[new THREE.Vector3(0,0,0),new THREE.Vector3(Math.cos(a)*2.5,0,Math.sin(a)*2.5)];s.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineMat));}
+  let tH=0;
+  animate('mount-hemisphere',()=>{
+    tH+=0.01;
+    s.scene.rotation.y+=0.007;
+    s.scene.position.y=Math.sin(tH*1.5)*0.15;
+    if(hemiMesh) hemiMesh.material.emissiveIntensity=0.12+Math.sin(tH*2)*0.09;
+  });
+}
+
+function animateHemiSlice() {
+  const scene=scenes['mount-hemisphere'];
+  if(!scene) return;
+  // Show full sphere first then slice
+  const fullGeo=new THREE.SphereGeometry(2.5,32,32);
+  const fullMat=new THREE.MeshPhongMaterial({color:0x58a6ff,transparent:true,opacity:0.4,wireframe:true});
+  const fullSphere=new THREE.Mesh(fullGeo,fullMat); scene.add(fullSphere);
+  showToast('✂️ Hemisphere = half of sphere! CSA = 2πr², Base = πr²');
+  setTimeout(()=>{ scene.remove(fullSphere); },2000);
+}
+
+function animateHemiSpin() {
+  const scene=scenes['mount-hemisphere'];
+  if(scene) { let a=0; const iv=setInterval(()=>{ scene.rotation.y+=0.05; a++; if(a>60) clearInterval(iv); },20); }
+}
+
+// ---- SHAPE SWITCHING ----
+let derivInit=false;
+function initDerivScene() {
+  if(!derivInit) { initCylinder(); derivInit=true; }
+}
+
+function switchShape(shape) {
+  document.querySelectorAll('.shape-panel').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.dtab').forEach(e=>e.classList.remove('active'));
+  document.getElementById('panel-'+shape).classList.add('active');
+  event.target.classList.add('active');
+  revealSteps(shape==='cylinder'?'cyl-steps':shape==='cone'?'cone-steps':shape==='sphere'?'sphere-steps':shape==='cuboid'?'cuboid-steps':'hemi-steps');
+  if(!scenes['mount-'+shape]) {
+    if(shape==='cone') initCone();
+    else if(shape==='sphere') initSphere();
+    else if(shape==='cuboid') initCuboid();
+    else if(shape==='hemisphere') initHemisphere();
+    else initCylinder();
+  }
+}
+
+// ========= BUILDER GAME — Full Canvas Editor =========
+const SHAPE_COLORS = {
+  cylinder:  ['#00d4aa','#00ffcc'],
+  cone:      ['#ff9f43','#ffcc77'],
+  hemisphere:['#ff6b9d','#ffaacc'],
+  sphere:    ['#58a6ff','#88ccff'],
+  cuboid:    ['#c084fc','#e0aaff']
+};
+const SHAPE_EMOJIS = {cylinder:'🥫',cone:'🍦',hemisphere:'🌏',sphere:'⚽',cuboid:'📦'};
+
+let canvasShapes = [];   // {id, type, x, y, r, h, rot, scale}
+let selectedShapeId = null;
+let pendingShape = null; // shape type user clicked from palette
+let eraserMode = false;
+let isDragging = false;
+let dragOffX = 0, dragOffY = 0;
+let shapeIdCounter = 0;
+
+function initGames() {
+  initBuilderCanvas();
+  initQuiz();
+  // drawPoly is called lazily when tab opens
+}
+
+function initBuilderCanvas() {
+  const c = document.getElementById('stage-canvas');
+  if (!c) return;
+
+  // Mouse events
+  c.addEventListener('mousedown', builderMouseDown);
+  c.addEventListener('mousemove', builderMouseMove);
+  c.addEventListener('mouseup',   builderMouseUp);
+  c.addEventListener('mouseleave',() => isDragging = false);
+
+  // Touch events
+  c.addEventListener('touchstart', e=>{ e.preventDefault(); builderMouseDown(touchToMouse(e,c)); }, {passive:false});
+  c.addEventListener('touchmove',  e=>{ e.preventDefault(); builderMouseMove(touchToMouse(e,c)); }, {passive:false});
+  c.addEventListener('touchend',   e=>{ builderMouseUp(); }, {passive:false});
+
+  // Delete key
+  document.addEventListener('keydown', e=>{
+    if((e.key==='Delete'||e.key==='Backspace') && selectedShapeId!==null && document.getElementById('gp-builder').classList.contains('active')){
+      canvasShapes = canvasShapes.filter(s=>s.id!==selectedShapeId);
+      selectedShapeId = null;
+      drawBuilderCanvas();
+    }
+  });
+
+  drawBuilderCanvas();
+}
+
+function touchToMouse(e, canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const t = e.touches[0] || e.changedTouches[0];
+  return { clientX: t.clientX, clientY: t.clientY, _canvas: canvas, _rect: rect, _scaleX: scaleX, _scaleY: scaleY };
+}
+
+function getCanvasPos(e) {
+  const c = document.getElementById('stage-canvas');
+  const rect = c.getBoundingClientRect();
+  const scaleX = c.width / rect.width;
+  const scaleY = c.height / rect.height;
+  return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+}
+
+function builderMouseDown(e) {
+  const pos = getCanvasPos(e);
+
+  // Eraser mode
+  if (eraserMode) {
+    const hit = hitTestShape(pos.x, pos.y);
+    if (hit !== null) {
+      canvasShapes = canvasShapes.filter(s => s.id !== hit);
+      drawBuilderCanvas();
+    }
+    return;
+  }
+
+  // Pending shape to place
+  if (pendingShape) {
+    const r = 3, h = 5;
+    canvasShapes.push({ id: shapeIdCounter++, type: pendingShape, x: pos.x, y: pos.y, r, h, rot: 0, scale: 1.0 });
+    selectedShapeId = canvasShapes[canvasShapes.length-1].id;
+    pendingShape = null;
+    document.querySelectorAll('.pal-item').forEach(el=>el.classList.remove('active-pal'));
+    document.getElementById('tool-indicator').textContent = '🖱️ Tool: Select';
+    showPropSliders();
+    showToast('Shape placed! Drag to move, use sliders to edit 🎨');
+    drawBuilderCanvas();
+    return;
+  }
+
+  // Select / drag
+  const hit = hitTestShape(pos.x, pos.y);
+  if (hit !== null) {
+    selectedShapeId = hit;
+    isDragging = true;
+    const s = canvasShapes.find(sh=>sh.id===hit);
+    dragOffX = pos.x - s.x;
+    dragOffY = pos.y - s.y;
+    showPropSliders();
+    drawBuilderCanvas();
+  } else {
+    selectedShapeId = null;
+    document.getElementById('selected-info').textContent = 'None';
+    document.getElementById('prop-sliders').style.display = 'none';
+    drawBuilderCanvas();
+  }
+}
+
+function builderMouseMove(e) {
+  if (!isDragging || selectedShapeId === null) return;
+  const pos = getCanvasPos(e);
+  const s = canvasShapes.find(sh=>sh.id===selectedShapeId);
+  if (!s) return;
+  const c = document.getElementById('stage-canvas');
+  s.x = Math.max(20, Math.min(c.width-20, pos.x - dragOffX));
+  s.y = Math.max(20, Math.min(c.height-20, pos.y - dragOffY));
+  drawBuilderCanvas();
+}
+
+function builderMouseUp() { isDragging = false; }
+
+function hitTestShape(mx, my) {
+  // Iterate in reverse (top shape first)
+  for (let i = canvasShapes.length-1; i>=0; i--) {
+    const s = canvasShapes[i];
+    const hitR = Math.max(s.r * s.scale * 14, 30);
+    const dx = mx - s.x, dy = my - s.y;
+    if (dx*dx + dy*dy < hitR*hitR) return s.id;
+  }
+  return null;
+}
+
+function showPropSliders() {
+  const s = canvasShapes.find(sh=>sh.id===selectedShapeId);
+  if (!s) return;
+  document.getElementById('prop-sliders').style.display = 'flex';
+  document.getElementById('sl-r').value = s.r;
+  document.getElementById('sl-h').value = s.h;
+  document.getElementById('sl-rot').value = s.rot;
+  document.getElementById('sl-scale').value = Math.round(s.scale*100);
+  document.getElementById('b-r-lbl').textContent = s.r;
+  document.getElementById('b-h-lbl').textContent = s.h;
+  document.getElementById('b-rot-lbl').textContent = s.rot+'°';
+  document.getElementById('b-scale-lbl').textContent = (s.scale).toFixed(1)+'×';
+  document.getElementById('selected-info').textContent = SHAPE_EMOJIS[s.type]+' '+s.type[0].toUpperCase()+s.type.slice(1);
+}
+
+function updateSelShape() {
+  const s = canvasShapes.find(sh=>sh.id===selectedShapeId);
+  if (!s) return;
+  s.r = +document.getElementById('sl-r').value;
+  s.h = +document.getElementById('sl-h').value;
+  s.rot = +document.getElementById('sl-rot').value;
+  s.scale = +document.getElementById('sl-scale').value / 100;
+  document.getElementById('b-r-lbl').textContent = s.r;
+  document.getElementById('b-h-lbl').textContent = s.h;
+  document.getElementById('b-rot-lbl').textContent = s.rot+'°';
+  document.getElementById('b-scale-lbl').textContent = s.scale.toFixed(1)+'×';
+  drawBuilderCanvas();
+}
+
+function selectPalShape(type, el) {
+  if (eraserMode) { eraserMode=false; updateEraserBtn(); }
+  pendingShape = type;
+  selectedShapeId = null;
+  document.querySelectorAll('.pal-item').forEach(e=>e.classList.remove('active-pal'));
+  el.classList.add('active-pal');
+  document.getElementById('tool-indicator').textContent = '✏️ Tool: Place '+SHAPE_EMOJIS[type];
+  document.getElementById('prop-sliders').style.display = 'none';
+  document.getElementById('selected-info').textContent = 'Click canvas to place';
+  document.getElementById('stage-hint').style.display = 'none';
+  showToast('Click anywhere on canvas to place '+type+'!');
+}
+
+function toggleEraser() {
+  eraserMode = !eraserMode;
+  if (eraserMode) {
+    pendingShape = null;
+    selectedShapeId = null;
+    document.querySelectorAll('.pal-item').forEach(e=>e.classList.remove('active-pal'));
+    document.getElementById('prop-sliders').style.display='none';
+    document.getElementById('selected-info').textContent='Click shape to erase';
+  }
+  updateEraserBtn();
+  document.getElementById('tool-indicator').textContent = eraserMode ? '🧹 Tool: Eraser' : '🖱️ Tool: Select';
+}
+function updateEraserBtn() {
+  const btn = document.getElementById('eraser-btn');
+  btn.style.background = eraserMode ? 'var(--pink)' : 'var(--card2)';
+  btn.style.color = eraserMode ? '#000' : 'var(--muted)';
+  btn.style.borderColor = eraserMode ? 'var(--pink)' : 'var(--border)';
+}
+
+function clearBuilderShapes() {
+  canvasShapes=[]; selectedShapeId=null; pendingShape=null;
+  document.getElementById('prop-sliders').style.display='none';
+  document.getElementById('selected-info').textContent='None';
+  document.getElementById('tool-indicator').textContent='🖱️ Tool: Select';
+  document.querySelectorAll('.pal-item').forEach(e=>e.classList.remove('active-pal'));
+  drawBuilderCanvas();
+}
+
+function drawBuilderCanvas() {
+  const c = document.getElementById('stage-canvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  // Grid dots
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  for (let gx=20; gx<c.width; gx+=30) for (let gy=20; gy<c.height; gy+=30) {
+    ctx.beginPath(); ctx.arc(gx,gy,1.5,0,Math.PI*2); ctx.fill();
+  }
+
+  const hint = document.getElementById('stage-hint');
+  if (canvasShapes.length===0) {
+    hint.style.display='flex';
+  } else {
+    hint.style.display='none';
+  }
+
+  // Draw each shape
+  canvasShapes.forEach(s => {
+    const sel = s.id === selectedShapeId;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.rot * Math.PI/180);
+    ctx.scale(s.scale, s.scale);
+    drawShapeOnCanvas(ctx, s, sel);
+    ctx.restore();
+
+    // Selection handles
+    if (sel) {
+      const hr = Math.max(s.r*s.scale*14+8, 36);
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5,4]);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, hr, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Corner dots
+      const corners = [[hr,0],[0,-hr],[-hr,0],[0,hr]];
+      corners.forEach(([dx,dy]) => {
+        ctx.beginPath();
+        ctx.arc(s.x+dx, s.y+dy, 5, 0, Math.PI*2);
+        ctx.fillStyle='#fff'; ctx.fill();
+        ctx.strokeStyle='#00d4aa'; ctx.lineWidth=2; ctx.stroke();
+      });
+      ctx.restore();
+      // Label
+      ctx.font='bold 11px Nunito';
+      ctx.fillStyle='rgba(0,0,0,0.7)';
+      const lbl=SHAPE_EMOJIS[s.type]+' r='+s.r+' h='+s.h;
+      const tw=ctx.measureText(lbl).width;
+      const hr2=Math.max(s.r*s.scale*14+8,36);
+      ctx.fillRect(s.x-tw/2-4, s.y+hr2+4, tw+8, 16);
+      ctx.fillStyle='#00d4aa';
+      ctx.textAlign='center'; ctx.fillText(lbl, s.x, s.y+hr2+15);
+    }
+  });
+
+  // Update results panel
+  updateBuilderResults();
+
+  // Shapes list
+  const shapeLbl = document.getElementById('shape-list');
+  const cnt = document.getElementById('shapes-count');
+  cnt.textContent = canvasShapes.length+' shape'+(canvasShapes.length===1?'':'s');
+  shapeLbl.innerHTML = canvasShapes.length ? '<span style="color:var(--teal);font-weight:800">'+canvasShapes.map(s=>SHAPE_EMOJIS[s.type]+s.type[0].toUpperCase()+s.type.slice(1)).join(' + ')+'</span>' : '';
+}
+
+function drawShapeOnCanvas(ctx, s, sel) {
+  const [base, light] = SHAPE_COLORS[s.type];
+  const r = s.r * 12; // px per cm
+  const h = s.h * 10;
+  const pi = Math.PI;
+  ctx.globalAlpha = sel ? 1 : 0.9;
+
+  if (s.type==='cylinder') {
+    const grad=ctx.createLinearGradient(-r,-h/2,r,h/2);
+    grad.addColorStop(0,base+'cc'); grad.addColorStop(1,light+'55');
+    ctx.fillStyle=grad; ctx.fillRect(-r,-h/2,r*2,h);
+    ctx.strokeStyle=base; ctx.lineWidth=2.5; ctx.strokeRect(-r,-h/2,r*2,h);
+    ctx.beginPath(); ctx.ellipse(0,-h/2,r,r*0.28,0,0,pi*2);
+    ctx.fillStyle=light+'66'; ctx.fill(); ctx.strokeStyle=base; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0,h/2,r,r*0.28,0,0,pi*2);
+    ctx.fillStyle=base+'44'; ctx.fill(); ctx.stroke();
+  } else if (s.type==='cone') {
+    const grad=ctx.createLinearGradient(-r,0,r,-h);
+    grad.addColorStop(0,light+'55'); grad.addColorStop(1,base+'cc');
+    ctx.beginPath(); ctx.moveTo(0,-h); ctx.lineTo(-r,0); ctx.lineTo(r,0); ctx.closePath();
+    ctx.fillStyle=grad; ctx.fill(); ctx.strokeStyle=base; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0,0,r,r*0.3,0,0,pi*2);
+    ctx.fillStyle=light+'44'; ctx.fill(); ctx.stroke();
+  } else if (s.type==='hemisphere') {
+    const rad=r*0.9;
+    const grad=ctx.createRadialGradient(-rad*0.3,-rad*0.3,rad*0.1,0,0,rad);
+    grad.addColorStop(0,light+'cc'); grad.addColorStop(1,base+'44');
+    ctx.beginPath(); ctx.arc(0,0,rad,pi,0); ctx.closePath();
+    ctx.fillStyle=grad; ctx.fill(); ctx.strokeStyle=base; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0,0,rad,rad*0.28,0,0,pi*2);
+    ctx.fillStyle=base+'33'; ctx.fill(); ctx.stroke();
+  } else if (s.type==='sphere') {
+    const rad=r*0.9;
+    const grad=ctx.createRadialGradient(-rad*0.3,-rad*0.3,rad*0.05,0,0,rad);
+    grad.addColorStop(0,light); grad.addColorStop(1,base+'44');
+    ctx.beginPath(); ctx.arc(0,0,rad,0,pi*2);
+    ctx.fillStyle=grad; ctx.fill(); ctx.strokeStyle=base; ctx.lineWidth=2.5; ctx.stroke();
+    // equator
+    ctx.beginPath(); ctx.ellipse(0,0,rad,rad*0.28,0,0,pi*2);
+    ctx.strokeStyle=base+'77'; ctx.lineWidth=1; ctx.setLineDash([3,4]); ctx.stroke(); ctx.setLineDash([]);
+  } else if (s.type==='cuboid') {
+    const bw=r*1.8, bh=h*0.65, off=r*0.5;
+    const grad=ctx.createLinearGradient(-bw/2,-bh/2,bw/2,bh/2);
+    grad.addColorStop(0,base+'99'); grad.addColorStop(1,light+'33');
+    ctx.fillStyle=grad; ctx.fillRect(-bw/2,-bh/2,bw,bh);
+    ctx.strokeStyle=base; ctx.lineWidth=2.5; ctx.strokeRect(-bw/2,-bh/2,bw,bh);
+    // top face
+    ctx.beginPath(); ctx.moveTo(-bw/2,-bh/2); ctx.lineTo(-bw/2+off,-bh/2-off);
+    ctx.lineTo(bw/2+off,-bh/2-off); ctx.lineTo(bw/2,-bh/2); ctx.closePath();
+    ctx.fillStyle=light+'44'; ctx.fill(); ctx.strokeStyle=base; ctx.stroke();
+    // right face
+    ctx.beginPath(); ctx.moveTo(bw/2,-bh/2); ctx.lineTo(bw/2+off,-bh/2-off);
+    ctx.lineTo(bw/2+off,bh/2-off); ctx.lineTo(bw/2,bh/2); ctx.closePath();
+    ctx.fillStyle=base+'33'; ctx.fill(); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Add active-pal CSS inline
+(function(){
+  const st=document.createElement('style');
+  st.textContent='.active-pal{border-color:var(--teal)!important;color:var(--teal)!important;background:rgba(0,212,170,0.1)!important;}';
+  document.head.appendChild(st);
+})();
+
+function updateBuilderResults() {
+  const pi = Math.PI;
+  if (canvasShapes.length===0) {
+    document.getElementById('builder-results').innerHTML='<p style="color:var(--muted);font-size:0.85rem">Add shapes to see live formulas!</p>';
+    return;
+  }
+  let rows=[], totalSA=0, totalVol=0;
+  canvasShapes.forEach((s,i) => {
+    const r=s.r, h=s.h;
+    let sa=0, vol=0, label='', formula='';
+    if (s.type==='cylinder') {
+      sa=2*pi*r*h+2*pi*r*r; vol=pi*r*r*h;
+      label='🥫 Cylinder'; formula=`2πrh+2πr²=${sa.toFixed(1)} cm²`;
+    } else if (s.type==='cone') {
+      const l=Math.sqrt(r*r+h*h); sa=pi*r*l+pi*r*r; vol=(1/3)*pi*r*r*h;
+      label='🍦 Cone'; formula=`πrl+πr²=${sa.toFixed(1)} cm²`;
+    } else if (s.type==='hemisphere') {
+      sa=3*pi*r*r; vol=(2/3)*pi*r*r*r;
+      label='🌏 Hemi'; formula=`3πr²=${sa.toFixed(1)} cm²`;
+    } else if (s.type==='sphere') {
+      sa=4*pi*r*r; vol=(4/3)*pi*r*r*r;
+      label='⚽ Sphere'; formula=`4πr²=${sa.toFixed(1)} cm²`;
+    } else if (s.type==='cuboid') {
+      const l=r*1.5, b=r; sa=2*(l*b+b*h+l*h); vol=l*b*h;
+      label='📦 Cuboid'; formula=`2(lb+bh+lh)=${sa.toFixed(1)} cm²`;
+    }
+    totalSA+=sa; totalVol+=vol;
+    rows.push(`<div class="res-row"><span>${label} #${i+1}</span><span class="res-val" style="font-size:0.75rem">${formula}</span></div>`);
+  });
+  let html=rows.join('');
+  html+=`<div class="res-total"><span>📦 Total Volume</span><span class="res-val">${totalVol.toFixed(1)} cm³</span></div>`;
+  html+=`<div class="res-total" style="margin-top:0.3rem"><span>🎨 Total SA</span><span class="res-val">${totalSA.toFixed(1)} cm²</span></div>`;
+  document.getElementById('builder-results').innerHTML=html;
+}
+
+// ========= QUIZ =========
+const quizQ=[
+  {q:'A cylinder has r=3 cm, h=7 cm. Find its Curved Surface Area.',opts:['131.9 cm²','56.5 cm²','198 cm²','44 cm²'],ans:0,hint:'CSA = 2πrh = 2×3.14×3×7 = 131.9',draw:(c)=>qDrawCyl(c,3,7)},
+  {q:'Volume of a cone with r=5 cm, h=12 cm is:',opts:['314.2 cm³','942 cm³','157 cm³','251 cm³'],ans:0,hint:'V = (1/3)πr²h = (1/3)×3.14×25×12',draw:(c)=>qDrawCone(c,5,12)},
+  {q:'Surface area of a sphere with radius 6 cm:',opts:['452.2 cm²','113 cm²','301 cm²','565 cm²'],ans:0,hint:'SA = 4πr² = 4×3.14×36 = 452.2',draw:(c)=>qDrawSphere(c,6)},
+  {q:'A toy = Cylinder (r=3,h=4) + Cone on top (r=3,l=5). Total visible SA?',opts:['245.4 cm²','131.9 cm²','180 cm²','95.5 cm²'],ans:0,hint:'2πrh + πr² + πrl = 75.4+28.3+47.1 = 150.8... try full calc!',draw:(c)=>qDrawCombo(c)},
+  {q:'Hemisphere with r=4 cm. Total Surface Area = ?',opts:['150.8 cm²','201 cm²','100.5 cm²','75.4 cm²'],ans:0,hint:'TSA = 3πr² = 3×3.14×16 = 150.8',draw:(c)=>qDrawHemi(c,4)},
+  {q:'A cuboid: l=5, b=3, h=4 cm. Surface Area = ?',opts:['94 cm²','120 cm²','60 cm²','188 cm²'],ans:0,hint:'SA = 2(lb+bh+lh) = 2(15+12+20) = 2×47 = 94',draw:(c)=>qDrawCuboid(c)},
+  {q:'How many diagonals in a hexagon (6 sides)?',opts:['9','12','6','15'],ans:0,hint:'n(n-3)/2 = 6×3/2 = 9',draw:(c)=>qDrawPoly(c,6)},
+  {q:'Sum of interior angles of a decagon (10 sides)?',opts:['1440°','1080°','1800°','900°'],ans:0,hint:'(n-2)×180 = 8×180 = 1440°',draw:(c)=>qDrawPoly(c,10)},
+];
+
+let qIdx=0, qScore=0, qAnswered=false;
+function initQuiz() { qIdx=0; qScore=0; loadQ(); }
+function loadQ() {
+  if(qIdx>=quizQ.length){endQuiz();return;}
+  const q=quizQ[qIdx]; qAnswered=false;
+  document.getElementById('q-pbar').style.width=(qIdx/quizQ.length*100)+'%';
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('q-fb').textContent=''; document.getElementById('q-fb').className='q-feedback';
+  document.getElementById('q-next').style.display='none';
+  const c=document.getElementById('quiz-3d-canvas');
+  const ctx=c.getContext('2d'); ctx.clearRect(0,0,240,180);
+  q.draw(c);
+  document.getElementById('q-opts').innerHTML=q.opts.map((o,i)=>`<button class="q-opt" onclick="ansQ(${i})">${o}</button>`).join('');
+}
+function ansQ(i) {
+  if(qAnswered) return; qAnswered=true;
+  const q=quizQ[qIdx];
+  document.querySelectorAll('.q-opt')[q.ans].classList.add('correct');
+  if(i===q.ans) {
+    qScore++; document.getElementById('q-score').textContent=qScore;
+    document.getElementById('q-fb').textContent='🎉 Correct! '+q.hint;
+    document.getElementById('q-fb').className='q-feedback good';
+    showToast('🌟 Correct!');
+  } else {
+    document.querySelectorAll('.q-opt')[i].classList.add('wrong');
+    document.getElementById('q-fb').textContent='💡 '+q.hint;
+    document.getElementById('q-fb').className='q-feedback bad';
+  }
+  document.getElementById('q-next').style.display='inline-block';
+}
+function nextQ() { qIdx++; loadQ(); }
+function endQuiz() {
+  const pct=Math.round(qScore/quizQ.length*100);
+  document.getElementById('q-text').innerHTML=`${pct>=80?'🏆':'⭐'} You scored <span style="color:var(--yellow);font-size:1.4rem">${qScore}/${quizQ.length}</span> (${pct}%)`;
+  document.getElementById('quiz-3d-canvas').getContext('2d').clearRect(0,0,240,180);
+  document.getElementById('q-opts').innerHTML=`<button class="q-opt" style="grid-column:span 2" onclick="qIdx=0;qScore=0;document.getElementById('q-score').textContent='0';loadQ()">🔁 Play Again</button>`;
+  document.getElementById('q-fb').textContent=pct>=80?'Excellent! You\'re a geometry master!':'Keep practising! You\'ve got this!';
+  document.getElementById('q-fb').className='q-feedback '+(pct>=80?'good':'bad');
+  document.getElementById('q-pbar').style.width='100%';
+  document.getElementById('q-next').style.display='none';
+}
+
+// Quiz draw helpers
+function qDrawCyl(c,r,h){
+  const ctx=c.getContext('2d'),cx=120,ty=20,bh=110;
+  const g=ctx.createLinearGradient(70,ty,170,ty+bh);
+  g.addColorStop(0,'#00d4aa44');g.addColorStop(1,'#58a6ff22');
+  ctx.fillStyle=g;ctx.fillRect(70,ty,100,bh);
+  ctx.strokeStyle='#00d4aa';ctx.lineWidth=2.5;ctx.strokeRect(70,ty,100,bh);
+  ctx.beginPath();ctx.ellipse(cx,ty,50,12,0,0,Math.PI*2);ctx.fillStyle='#00d4aa55';ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,ty+bh,50,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.font='bold 13px Nunito';ctx.fillStyle='#f0f6fc';ctx.textAlign='center';
+  ctx.fillText(`r=${r}, h=${h} cm`,cx,168);
+}
+function qDrawCone(c,r,h){
+  const ctx=c.getContext('2d'),cx=120;
+  ctx.beginPath();ctx.moveTo(cx,10);ctx.lineTo(60,140);ctx.lineTo(180,140);ctx.closePath();
+  ctx.fillStyle='#ff9f4344';ctx.fill();ctx.strokeStyle='#ff9f43';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,140,60,14,0,0,Math.PI*2);ctx.fillStyle='#ff9f4355';ctx.fill();ctx.stroke();
+  ctx.font='bold 13px Nunito';ctx.fillStyle='#f0f6fc';ctx.textAlign='center';ctx.fillText(`r=${r}, h=${h} cm`,cx,168);
+}
+function qDrawSphere(c,r){
+  const ctx=c.getContext('2d'),cx=120,cy=80,rad=60;
+  const g=ctx.createRadialGradient(cx-20,cy-20,10,cx,cy,rad);
+  g.addColorStop(0,'#88ccff');g.addColorStop(1,'#58a6ff33');
+  ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#58a6ff';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.font='bold 13px Nunito';ctx.fillStyle='#f0f6fc';ctx.textAlign='center';ctx.fillText(`r=${r} cm`,cx,168);
+}
+function qDrawCombo(c){
+  const ctx=c.getContext('2d'),cx=120;
+  ctx.fillStyle='#00d4aa33';ctx.fillRect(70,80,100,80);
+  ctx.strokeStyle='#00d4aa';ctx.lineWidth=2.5;ctx.strokeRect(70,80,100,80);
+  ctx.beginPath();ctx.ellipse(cx,80,50,12,0,0,Math.PI*2);ctx.fillStyle='#00d4aa44';ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,160,50,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,10);ctx.lineTo(70,80);ctx.lineTo(170,80);ctx.closePath();
+  ctx.fillStyle='#ff9f4333';ctx.fill();ctx.strokeStyle='#ff9f43';ctx.stroke();
+  ctx.font='bold 12px Nunito';ctx.fillStyle='#f0f6fc';ctx.textAlign='center';ctx.fillText('Cone + Cylinder toy',cx,173);
+}
+function qDrawHemi(c,r){
+  const ctx=c.getContext('2d'),cx=120,rad=70;
+  ctx.beginPath();ctx.arc(cx,100,rad,Math.PI,0);ctx.closePath();
+  ctx.fillStyle='#ff6b9d33';ctx.fill();ctx.strokeStyle='#ff6b9d';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,100,rad,18,0,0,Math.PI*2);ctx.fillStyle='#ff9f4344';ctx.fill();ctx.stroke();
+  ctx.font='bold 13px Nunito';ctx.fillStyle='#f0f6fc';ctx.textAlign='center';ctx.fillText(`r=${r} cm`,cx,168);
+}
+function qDrawCuboid(c){
+  const ctx=c.getContext('2d'),cx=120;
+  ctx.fillStyle='#c084fc44';ctx.fillRect(60,50,120,90);
+  ctx.strokeStyle='#c084fc';ctx.lineWidth=2;ctx.strokeRect(60,50,120,90);
+  const off=20;
+  ctx.beginPath();ctx.moveTo(60,50);ctx.lineTo(60+off,50-off);ctx.lineTo(180+off,50-off);ctx.lineTo(180,50);ctx.fillStyle='#c084fc33';ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(180,50);ctx.lineTo(180+off,50-off);ctx.lineTo(180+off,140-off);ctx.lineTo(180,140);ctx.fill();ctx.stroke();
+  ctx.font='bold 12px Nunito';ctx.fillStyle='#f0f6fc';ctx.textAlign='center';ctx.fillText('l=5, b=3, h=4 cm',cx,170);
+}
+function qDrawPoly(c,n){
+  const ctx=c.getContext('2d'),cx=120,cy=85,r=65;
+  ctx.beginPath();
+  for(let i=0;i<n;i++){const a=i*2*Math.PI/n-Math.PI/2;i===0?ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));}
+  ctx.closePath();
+  ctx.fillStyle='#845ec233';ctx.fill();ctx.strokeStyle='#c084fc';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.font='bold 13px Nunito';ctx.fillStyle='#f0f6fc';ctx.textAlign='center';ctx.fillText(n+'-sided polygon',cx,170);
+}
+
+// ========= POLYGON EXPLORER =========
+let pSides=5;
+function drawPoly(){
+  const sidesEl = document.getElementById('poly-sides');
+  const typeEl  = document.getElementById('p-type');
+  const canvas  = document.getElementById('poly-canvas');
+  if (!sidesEl || !typeEl || !canvas) return; // guard: panel not rendered yet
+
+  const s = parseInt(sidesEl.value) || pSides;
+  pSides = s;
+  const type = typeEl.value;
+  const diag = s>=3 ? s*(s-3)/2 : 0;
+  const angSum = (s-2)*180;
+  const each = (angSum/s).toFixed(1);
+
+  document.getElementById('p-sides-lbl').textContent = s;
+  document.getElementById('p-diag').textContent = diag;
+  document.getElementById('p-angles').textContent = angSum+'°';
+  document.getElementById('p-each').textContent = each+'°';
+
+  const names=['','','','Triangle','Quadrilateral','Pentagon','Hexagon','Heptagon','Octagon','Nonagon','Decagon','Hendecagon','Dodecagon'];
+  const name = names[s] || `${s}-gon`;
+  const isConvex = type==='convex';
+
+  document.getElementById('p-fact1').innerHTML=`<strong>${name}</strong> — ${isConvex?'All interior angles < 180°. Diagonals stay inside.':'Has at least one reflex angle (>180°). Some diagonals go outside!'}`;
+  document.getElementById('p-fact2').innerHTML=`Each interior angle = <strong>${each}°</strong>. Pattern: each extra side adds <strong>180°</strong> to the total!`;
+
+  const funFacts={3:'🔺 Minimum possible polygon! All triangles add to 180°.',4:'⬛ Quadrilateral — includes squares, rectangles, rhombuses, trapezoids!',5:'⭐ Pentagon — shape of the famous US Pentagon building!',6:'🐝 Hexagon — bees use this shape for honeycombs (most space-efficient)!',7:'🔷 Heptagon — rare in architecture, appears on some coins!',8:'🛑 Octagon — stop signs worldwide! 8 sides, 8 diagonals.',10:'🔟 Decagon — 10 sides, each angle = 144°!',12:'🌀 Dodecagon — 12 sides! Appears in clock designs.'};
+  document.getElementById('p-fun').textContent = funFacts[s]||`🔷 ${name}: ${s} sides, ${diag} diagonals, angle sum ${angSum}°. As sides grow, it approaches a circle!`;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const cx=160, cy=160;
+  const sizeEl = document.getElementById('poly-size');
+  const R = sizeEl ? parseInt(sizeEl.value) : 110;
+
+  const cols=['#00d4aa','#58a6ff','#c084fc','#ff6b9d','#ff9f43','#ffd166','#3fb950','#ff6b6b'];
+  const col = cols[s % cols.length];
+  const pts = [];
+  for(let i=0;i<s;i++){
+    const a = i*2*Math.PI/s - Math.PI/2;
+    let r2 = R;
+    if(!isConvex && i%2===1) r2 = R*0.42;
+    pts.push([cx+r2*Math.cos(a), cy+r2*Math.sin(a)]);
+  }
+
+  // Gradient fill
+  const fillGrad = ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+  fillGrad.addColorStop(0, col+'44');
+  fillGrad.addColorStop(1, col+'0a');
+  ctx.beginPath();
+  pts.forEach((p,i)=>i===0?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1]));
+  ctx.closePath();
+  ctx.fillStyle = fillGrad; ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+
+  // Diagonals
+  ctx.save(); ctx.setLineDash([4,6]); ctx.strokeStyle=col+'55'; ctx.lineWidth=1.2;
+  for(let i=0;i<s;i++) for(let j=i+2;j<s;j++){
+    if(i===0 && j===s-1) continue;
+    ctx.beginPath(); ctx.moveTo(pts[i][0],pts[i][1]); ctx.lineTo(pts[j][0],pts[j][1]); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Vertex dots + labels
+  pts.forEach((p,i)=>{
+    ctx.beginPath(); ctx.arc(p[0],p[1],5,0,Math.PI*2);
+    ctx.fillStyle=col; ctx.fill();
+    ctx.strokeStyle='#0d1117'; ctx.lineWidth=1.5; ctx.stroke();
+    const lx = cx + (R+20)*Math.cos(i*2*Math.PI/s - Math.PI/2);
+    const ly = cy + (R+20)*Math.sin(i*2*Math.PI/s - Math.PI/2);
+    ctx.font='bold 10px Nunito'; ctx.fillStyle='#8b949e'; ctx.textAlign='center';
+    ctx.fillText(i+1, lx, ly+4);
+  });
+
+  // Center name
+  ctx.font='bold 16px Fredoka One'; ctx.fillStyle=col; ctx.textAlign='center';
+  ctx.fillText(name, cx, cy+6);
+
+  // Angle arc on first vertex (visual touch)
+  ctx.save();
+  ctx.strokeStyle=col+'99'; ctx.lineWidth=2;
+  const a0=0*2*Math.PI/s-Math.PI/2;
+  const a1=1*2*Math.PI/s-Math.PI/2;
+  const arcR=18;
+  ctx.beginPath();
+  ctx.arc(pts[0][0], pts[0][1], arcR, a0+Math.PI, a1+Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+</script>
+</body>
+</html>
